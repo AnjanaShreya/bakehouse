@@ -1,0 +1,25 @@
+$primary: #183828;
+$primary-deep: #0f2419;
+$primary-soft: #264d39;
+$amber: #8e4e00;
+$amber-soft: #f5ebd9;
+$surface: #faf9f6;
+$surface-elevated: #ffffff;
+$tint: #f2f1ec;
+$ink: #1a1b18;
+$ink-muted: #56584f;
+$line: #d4d6ce;
+$line-soft: #e5e6df;
+
+$mobile: 768px;
+$tablet: 1024px;
+
+$display: 'Fraunces', Georgia, serif;
+$body: 'Recursive', system-ui, sans-serif;
+$mono: 'Chivo Mono', monospace;
+
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+$ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+$shadow-sm: 0 2px 10px rgba(15, 36, 25, 0.05);
+$shadow-md: 0 12px 32px rgba(15, 36, 25, 0.09);
+$shadow-lg: 0 24px 60px rgba(15, 36, 25, 0.16);

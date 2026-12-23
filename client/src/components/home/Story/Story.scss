@@ -1,0 +1,130 @@
+@use '../../../styles/variables' as *;
+
+.grains {
+  display: grid;
+  grid-template-columns: 0.9fr 1.4fr;
+  gap: 40px;
+  padding: 44px;
+  background: $tint;
+  border: 1px solid $line-soft;
+  border-radius: 22px;
+  margin-block: 48px;
+
+  &__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  &__item {
+    background: #fff;
+    border: 1px solid $line-soft;
+    border-radius: 14px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: transform 0.3s $ease-out, box-shadow 0.3s $ease-out, border-color 0.25s ease;
+
+    &:hover {
+      transform: translateY(-4px);
+      box-shadow: $shadow-sm;
+      border-color: $line;
+    }
+
+    h4 {
+      font-size: 1.08rem;
+    }
+
+    p {
+      font-size: 0.9rem;
+      line-height: 1.58;
+    }
+  }
+
+  &__num {
+    font: 500 0.74rem/1 $mono;
+    color: $amber;
+  }
+
+  @media (max-width: $tablet) {
+    grid-template-columns: 1fr;
+    padding: 32px;
+  }
+
+  @media (max-width: $mobile) {
+    padding: 22px;
+    &__list {
+      grid-template-columns: 1fr;
+    }
+  }
+}
+
+.kitchen {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 24px;
+  margin-block: 32px 64px;
+
+  &__card {
+    background: #fff;
+    border: 1px solid $line-soft;
+    border-radius: 22px;
+    padding: 38px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: $shadow-sm;
+
+    h3 {
+      font-size: clamp(1.45rem, 2.5vw, 1.9rem);
+    }
+
+    p {
+      font-size: 0.98rem;
+      line-height: 1.68;
+    }
+
+    &--dark {
+      background: linear-gradient(145deg, $primary, $primary-deep);
+      color: #fff;
+      border-color: transparent;
+
+      h3 {
+        color: #fff;
+      }
+
+      p {
+        color: rgba(255, 255, 255, 0.8);
+      }
+    }
+  }
+
+  &__cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    margin-top: auto;
+    padding-top: 8px;
+  }
+
+  &__link {
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 0.9rem;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+
+    &:hover {
+      color: #f4d39d;
+    }
+  }
+
+  @media (max-width: $mobile) {
+    grid-template-columns: 1fr;
+
+    &__card {
+      padding: 26px;
+    }
+  }
+}

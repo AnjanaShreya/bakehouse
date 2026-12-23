@@ -1,0 +1,89 @@
+@use '../../../styles/variables' as *;
+
+.faq {
+  display: grid;
+  grid-template-columns: 0.85fr 1.15fr;
+  gap: 48px;
+  padding-block: 48px 24px;
+  align-items: start;
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  &__item {
+    background: #fff;
+    border: 1px solid $line-soft;
+    border-radius: 14px;
+    overflow: hidden;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+
+    &.is-open {
+      border-color: $line;
+      box-shadow: $shadow-sm;
+
+      .faq__icon {
+        transform: rotate(45deg);
+        background: $primary;
+        color: #fff;
+      }
+
+      .faq__panel {
+        grid-template-rows: 1fr;
+      }
+    }
+  }
+
+  &__trigger {
+    width: 100%;
+    padding: 20px 22px;
+    border: none;
+    background: transparent;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    text-align: left;
+    font: 600 1.02rem/1.35 $display;
+    color: $ink;
+    cursor: pointer;
+  }
+
+  &__icon {
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: $tint;
+    color: $ink;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font: 400 1.2rem/1 $body;
+    transition: transform 0.3s $ease-out, background 0.25s ease, color 0.25s ease;
+  }
+
+  &__panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.36s $ease-out;
+  }
+
+  &__content {
+    overflow: hidden;
+
+    p {
+      padding: 0 22px 20px;
+      font-size: 0.94rem;
+      line-height: 1.68;
+      color: $ink-muted;
+    }
+  }
+
+  @media (max-width: $mobile) {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}

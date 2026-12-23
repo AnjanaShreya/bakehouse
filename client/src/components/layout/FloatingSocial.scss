@@ -1,0 +1,42 @@
+@use '../../styles/variables' as *;
+
+.floating-social {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 110;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  &__btn {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    box-shadow: $shadow-md;
+    transition: transform 0.25s $ease-spring, box-shadow 0.25s ease;
+
+    &:hover {
+      transform: translateY(-3px) scale(1.06);
+      box-shadow: $shadow-lg;
+      color: #fff;
+    }
+
+    &--wa {
+      background: #1f7a4c;
+    }
+
+    &--ig {
+      background: linear-gradient(135deg, #c13584, #e1306c, #f77737);
+    }
+  }
+
+  @media (max-width: $mobile) {
+    right: 16px;
+    bottom: 16px;
+  }
+}

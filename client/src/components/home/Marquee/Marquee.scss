@@ -1,0 +1,36 @@
+@use '../../../styles/variables' as *;
+
+.marquee {
+  background: $primary-deep;
+  color: rgba(255, 255, 255, 0.92);
+  overflow: hidden;
+  padding-block: 10px;
+  border-block: 1px solid rgba(255, 255, 255, 0.08);
+  user-select: none;
+
+  &__track {
+    display: flex;
+    width: max-content;
+    animation: marqueeScroll 34s linear infinite;
+  }
+
+  &:hover &__track {
+    animation-play-state: paused;
+  }
+
+  &__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 18px;
+    padding-inline: 18px;
+    font: 500 0.78rem/1 $mono;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  &__star {
+    color: #f4d39d;
+    font-size: 0.72rem;
+  }
+}
