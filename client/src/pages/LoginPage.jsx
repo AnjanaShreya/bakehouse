@@ -51,7 +51,7 @@ export default function LoginPage() {
               autoComplete="username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="admin"
+              placeholder="Enter username"
               required
             />
           </div>
@@ -73,11 +73,6 @@ export default function LoginPage() {
             {loading ? 'Signing in...' : 'Sign In to Admin →'}
           </button>
         </form>
-
-        <div className="login-card__hint">
-          Default: <strong>admin</strong> / <strong>bakehouse2026</strong><br />
-          Change via <code>ADMIN_USER</code> and <code>ADMIN_PASSWORD</code> in <code>server/.env</code>.
-        </div>
 
         <Link to="/" className="btn-pill btn-pill--outline" style={{ width: '100%' }}>
           ← Back to Website

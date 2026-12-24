@@ -25,6 +25,7 @@ const EMPTY_PRODUCT = {
   ingredientsText: '',
   shelfLife: '',
   image: '',
+  images: [],
   badge: '',
   isSpecial: false,
   isEggless: true,
@@ -32,6 +33,11 @@ const EMPTY_PRODUCT = {
 };
 
 function toFormProduct(p) {
+  const imgs = Array.isArray(p.images) && p.images.length
+    ? p.images.filter(Boolean)
+    : p.image
+      ? [p.image]
+      : [];
   return {
     slug: p.slug || '',
     category: p.category || '',
@@ -42,7 +48,8 @@ function toFormProduct(p) {
     tags: Array.isArray(p.tags) ? p.tags : [],
     ingredientsText: (p.ingredients || []).join(', '),
     shelfLife: p.shelfLife || '',
-    image: p.image || '',
+    image: imgs[0] || '',
+    images: imgs,
     badge: p.badge || '',
     isSpecial: Boolean(p.isSpecial),
     isEggless: p.isEggless !== false,
@@ -51,6 +58,7 @@ function toFormProduct(p) {
 }
 
 function fromFormProduct(form) {
+  const imgs = Array.isArray(form.images) ? form.images.filter(Boolean) : [];
   return {
     slug: form.slug.trim(),
     category: form.category.trim(),
@@ -61,7 +69,8 @@ function fromFormProduct(form) {
     tags: Array.isArray(form.tags) ? form.tags : [],
     ingredients: form.ingredientsText.split(',').map((s) => s.trim()).filter(Boolean),
     shelfLife: form.shelfLife.trim(),
-    image: form.image.trim(),
+    image: imgs[0] || '',
+    images: imgs,
     badge: form.badge.trim(),
     isSpecial: Boolean(form.isSpecial),
     isEggless: Boolean(form.isEggless),
@@ -77,9 +86,8 @@ export default function AdminPage() {
   const [adminUser, setAdminUser] = useState('');
   const [tab, setTab] = useState('products');
   const [draft, setDraft] = useState(content);
-  const [marqueeText, setMarqueeText] = useState((content.marquee || []).join(', '));
   const [categoriesText, setCategoriesText] = useState(
-    (content.menu?.categories || ['All bakes', 'Brownies', 'Blondies', 'Cookies', 'Chocolates']).join(', ')
+    (content.menu?.categories || []).join(', ')
   );
 
   const [editingSlug, setEditingSlug] = useState(null); // null = list, 'new' = create, slug = edit
@@ -92,8 +100,8 @@ export default function AdminPage() {
 
   const allCategories = content.menu?.categories?.length
     ? content.menu.categories
-    : ['All bakes', 'Brownies', 'Blondies', 'Cookies', 'Chocolates'];
-  const allTabLabel = allCategories[0] || 'All bakes';
+    : [];
+  const allTabLabel = allCategories[0] || 'All';
   const selectableCategories = allCategories.slice(1);
 
   useEffect(() => {
@@ -109,10 +117,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     setDraft(content);
-    setMarqueeText((content.marquee || []).join(', '));
-    setCategoriesText(
-      (content.menu?.categories || ['All bakes', 'Brownies', 'Blondies', 'Cookies', 'Chocolates']).join(', ')
-    );
+    setCategoriesText((content.menu?.categories || []).join(', '));
   }, [content]);
 
   const flash = (type, msg) => {
@@ -130,7 +135,6 @@ export default function AdminPage() {
     try {
       const payload = {
         ...draft,
-        marquee: marqueeText.split(',').map((s) => s.trim()).filter(Boolean),
         menu: {
           ...draft.menu,
           categories: categoriesText.split(',').map((s) => s.trim()).filter(Boolean),
@@ -147,19 +151,39 @@ export default function AdminPage() {
   };
 
   const handleImageFile = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
     setUploadingImage(true);
     try {
-      const { url } = await uploadImage(file);
-      setProductForm((prev) => ({ ...prev, image: url }));
-      flash('ok', 'Image uploaded!');
+      const results = await Promise.all(files.map((file) => uploadImage(file)));
+      const newUrls = results.map((r) => r.url);
+      setProductForm((prev) => {
+        const nextImages = [...(prev.images || []), ...newUrls];
+        return { ...prev, images: nextImages, image: nextImages[0] || '' };
+      });
+      flash('ok', newUrls.length === 1 ? 'Image uploaded!' : `Uploaded ${newUrls.length} images!`);
     } catch (err) {
       flash('err', err.message || 'Could not upload image');
     } finally {
       setUploadingImage(false);
       e.target.value = '';
     }
+  };
+
+  const handleRemoveImage = (idx) => {
+    setProductForm((prev) => {
+      const nextImages = (prev.images || []).filter((_, i) => i !== idx);
+      return { ...prev, images: nextImages, image: nextImages[0] || '' };
+    });
+  };
+
+  const handleMakeCover = (idx) => {
+    setProductForm((prev) => {
+      const list = [...(prev.images || [])];
+      const [picked] = list.splice(idx, 1);
+      list.unshift(picked);
+      return { ...prev, images: list, image: list[0] || '' };
+    });
   };
 
   const handleSaveProduct = async (e) => {
@@ -300,7 +324,7 @@ export default function AdminPage() {
           <div className="admin-subcard">
             <div className="admin-subcard__head">
               <h3>Categories</h3>
-              <small style={{ color: '#56584f' }}>First tab ({allTabLabel}) shows all items</small>
+              <small style={{ color: '#504441' }}>First tab ({allTabLabel}) shows all items</small>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
               {selectableCategories.map((cat) => (
@@ -494,39 +518,83 @@ export default function AdminPage() {
               </div>
 
               <div className="admin-field">
-                <label>Product Photo</label>
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16 }}>
-                  {productForm.image && (
-                    <img
-                      src={productForm.image}
-                      alt="Product preview"
-                      style={{
-                        width: 96,
-                        height: 72,
-                        objectFit: 'cover',
-                        borderRadius: 10,
-                        border: '1px solid #d4d6ce',
-                        background: '#f2f1ec',
-                      }}
-                    />
-                  )}
+                <label>Product Photos (upload one or multiple for carousel)</label>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
                   <label
                     className="btn-pill btn-pill--outline"
                     style={{ cursor: uploadingImage ? 'wait' : 'pointer', textTransform: 'none', letterSpacing: 0 }}
                   >
-                    {uploadingImage ? 'Uploading...' : 'Choose Image File'}
+                    {uploadingImage ? 'Uploading...' : '+ Upload Photos'}
                     <input
                       type="file"
+                      multiple
                       accept="image/jpeg,image/png,image/webp,image/gif"
                       onChange={handleImageFile}
                       disabled={uploadingImage}
                       style={{ display: 'none' }}
                     />
                   </label>
-                  <small style={{ color: '#56584f', fontSize: '0.8rem' }}>
-                    JPG, PNG, WebP, or GIF (max 6 MB)
+                  <small style={{ color: '#504441', fontSize: '0.8rem' }}>
+                    JPG, PNG, WebP, or GIF (max 6 MB each) · First photo is the card cover
                   </small>
                 </div>
+
+                {(productForm.images || []).length > 0 && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(112px, 1fr))', gap: 12, marginTop: 10 }}>
+                    {productForm.images.map((url, idx) => (
+                      <div
+                        key={`${url}-${idx}`}
+                        style={{
+                          position: 'relative',
+                          borderRadius: 10,
+                          overflow: 'hidden',
+                          border: idx === 0 ? '2px solid #87521F' : '1px solid #DFD8D3',
+                          background: '#F7F5F2',
+                        }}
+                      >
+                        <img
+                          src={url}
+                          alt={`Upload ${idx + 1}`}
+                          style={{ width: '100%', height: 86, objectFit: 'cover', display: 'block' }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveImage(idx)}
+                          aria-label={`Remove photo ${idx + 1}`}
+                          style={{
+                            position: 'absolute',
+                            top: 4,
+                            right: 4,
+                            width: 22,
+                            height: 22,
+                            borderRadius: '50%',
+                            border: 'none',
+                            background: 'rgba(32, 14, 7, 0.8)',
+                            color: '#fff',
+                            fontSize: '0.9rem',
+                            lineHeight: 1,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          ×
+                        </button>
+                        <div style={{ padding: '4px 6px', textAlign: 'center', fontSize: '0.68rem', background: '#fff' }}>
+                          {idx === 0 ? (
+                            <strong style={{ color: '#87521F' }}>Cover</strong>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleMakeCover(idx)}
+                              style={{ border: 'none', background: 'none', color: '#38221A', cursor: 'pointer', textDecoration: 'underline', fontSize: '0.68rem', padding: 0 }}
+                            >
+                              Make cover
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="admin-field">
@@ -650,11 +718,6 @@ export default function AdminPage() {
                 onChange={(e) => setDraft({ ...draft, hero: { ...draft.hero, lead: e.target.value } })}
               />
             </div>
-          </div>
-
-          <div className="admin-field">
-            <label>Marquee Ticker Items (comma-separated)</label>
-            <input value={marqueeText} onChange={(e) => setMarqueeText(e.target.value)} />
           </div>
 
           <div className="admin-grid-2">

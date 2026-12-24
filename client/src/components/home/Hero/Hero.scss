@@ -5,7 +5,12 @@
   grid-template-columns: 1.05fr 0.95fr;
   gap: 36px;
   align-items: center;
-  padding-block: 26px 28px;
+  margin-top: 36px;
+  padding: 28px 32px;
+  background: #f7f2ea;
+  border: 1px solid #cbb9ad;
+  border-radius: 20px;
+  box-shadow: 0 4px 18px rgba(32, 14, 7, 0.05);
 
   &__anim {
     opacity: 0;
@@ -26,7 +31,7 @@
     em {
       font-style: italic;
       font-weight: 500;
-      color: $primary;
+      color: $amber;
     }
   }
 
@@ -38,6 +43,33 @@
 
   &__actions {
     margin-top: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  &__preorder-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 18px;
+    border-radius: 999px;
+    background: $amber-soft;
+    border: 1px dashed rgba(135, 82, 31, 0.48);
+    color: $amber;
+    font: 600 0.84rem/1 $mono;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  &__preorder-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: $terracotta;
+    box-shadow: 0 0 0 3px rgba(196, 99, 62, 0.18);
+    flex-shrink: 0;
   }
 
   &__specials {
@@ -45,9 +77,9 @@
     flex-direction: column;
     gap: 12px;
     padding: 18px;
-    border-radius: 20px;
-    background: linear-gradient(155deg, $primary 0%, $primary-deep 100%);
-    box-shadow: $shadow-md;
+    border-radius: 16px;
+    background: #ede3d6;
+    border: 1px solid #c9b3a4;
   }
 
   &__specials-head {
@@ -57,12 +89,12 @@
     gap: 10px;
 
     .eyebrow {
-      color: #f4d39d;
+      color: $amber;
     }
 
     strong {
       font: 500 0.9rem/1 $display;
-      color: rgba(255, 255, 255, 0.85);
+      color: $ink-muted;
     }
   }
 
@@ -74,24 +106,27 @@
     overflow-y: auto;
     padding-right: 4px;
     scrollbar-width: thin;
-    scrollbar-color: rgba(244, 211, 157, 0.4) transparent;
+    scrollbar-color: $line transparent;
 
     &::-webkit-scrollbar {
       width: 5px;
     }
     &::-webkit-scrollbar-thumb {
-      background: rgba(244, 211, 157, 0.4);
+      background: $line;
       border-radius: 999px;
     }
   }
 
   @media (max-width: $mobile) {
     grid-template-columns: 1fr;
-    padding-block: 20px 24px;
+    margin-top: 24px;
+    padding: 20px 18px;
     gap: 20px;
 
-    &__actions .btn-pill {
+    &__actions .btn-pill,
+    &__preorder-pill {
       width: 100%;
+      justify-content: center;
     }
 
     &__specials-list {
@@ -109,23 +144,24 @@
   align-items: center;
   width: 100%;
   padding: 10px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  border: 1px solid #d5c5ba;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(32, 14, 7, 0.06);
   text-align: left;
-  color: #fff;
+  color: $ink;
   cursor: pointer;
   opacity: 0;
-  animation: cardIn 0.48s $ease-out var(--stagger, 0ms) forwards;
-  transition: transform 0.28s $ease-out, background 0.24s ease, border-color 0.24s ease;
+  animation: cardIn 0.45s $ease-out var(--stagger, 0ms) forwards;
+  transition: transform 0.2s $ease-out, border-color 0.2s ease, box-shadow 0.2s ease;
 
   &:hover {
     transform: translateY(-2px);
-    background: rgba(255, 255, 255, 0.14);
-    border-color: rgba(244, 211, 157, 0.55);
+    border-color: $caramel;
+    box-shadow: $shadow-sm;
 
     img {
-      transform: scale(1.06);
+      transform: scale(1.05);
     }
   }
 
@@ -135,7 +171,7 @@
     object-fit: cover;
     border-radius: 10px;
     display: block;
-    transition: transform 0.45s $ease-out;
+    transition: transform 0.4s $ease-out;
   }
 
   &__body {
@@ -145,7 +181,7 @@
     min-width: 0;
 
     h3 {
-      color: #fff;
+      color: $ink;
       font-size: 1rem;
       line-height: 1.25;
       white-space: nowrap;
@@ -155,7 +191,7 @@
 
     small {
       font: 400 0.74rem/1.2 $mono;
-      color: rgba(255, 255, 255, 0.72);
+      color: $ink-muted;
     }
   }
 
@@ -169,8 +205,8 @@
   &__badge {
     padding: 3px 8px;
     border-radius: 999px;
-    background: #f4d39d;
-    color: $primary-deep;
+    background: $amber-soft;
+    color: $amber;
     font: 600 0.62rem/1 $mono;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -178,6 +214,6 @@
 
   &__price {
     font: 600 0.82rem/1 $mono;
-    color: #f4d39d;
+    color: $amber;
   }
 }

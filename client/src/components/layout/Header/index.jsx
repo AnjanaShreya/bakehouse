@@ -27,8 +27,18 @@ export default function Header() {
       <header className={`header ${scrolled ? 'is-scrolled' : ''}`}>
         <div className="container header__inner">
           <Link className="header__brand" to="/" onClick={() => setOpen(false)}>
-            <span className="header__mark" aria-hidden="true">✦</span>
-            <span>{content.brandName}</span>
+            <img className="header__logo" src="/logo.png" alt="Create & Crave logo" />
+            <span>
+              {(content.brandName || '').includes('&') ? (
+                <>
+                  {content.brandName.split('&')[0]}
+                  <em className="header__amp">&amp;</em>
+                  {content.brandName.split('&').slice(1).join('&')}
+                </>
+              ) : (
+                content.brandName
+              )}
+            </span>
           </Link>
 
           <nav className={`header__nav ${open ? 'is-open' : ''}`} aria-label="Primary">

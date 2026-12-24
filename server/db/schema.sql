@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS products (
 
 -- Safely upgrade existing tables if already created from an earlier schema
 ALTER TABLE products ADD COLUMN IF NOT EXISTS ingredients TEXT[] DEFAULT '{}';
+ALTER TABLE products ADD COLUMN IF NOT EXISTS images TEXT[] DEFAULT '{}';
 ALTER TABLE products ADD COLUMN IF NOT EXISTS shelf_life TEXT DEFAULT '';
 ALTER TABLE products ADD COLUMN IF NOT EXISTS badge TEXT DEFAULT '';
 ALTER TABLE products ADD COLUMN IF NOT EXISTS is_special BOOLEAN NOT NULL DEFAULT false;
@@ -40,4 +41,12 @@ CREATE TABLE IF NOT EXISTS images (
   mime_type TEXT NOT NULL,
   data BYTEA NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS admin_users (
+  id SERIAL PRIMARY KEY,
+  username TEXT UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

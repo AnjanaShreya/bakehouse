@@ -35,7 +35,7 @@
     &:focus {
       outline: none;
       border-color: $primary;
-      box-shadow: 0 0 0 3px rgba(24, 56, 40, 0.1);
+      box-shadow: 0 0 0 3px rgba(56, 34, 26, 0.1);
     }
 
     @media (max-width: $mobile) {
@@ -89,7 +89,7 @@
       background: $primary;
       border-color: $primary;
       color: #fff;
-      box-shadow: 0 4px 12px rgba(24, 56, 40, 0.18);
+      box-shadow: 0 4px 12px rgba(32, 14, 7, 0.18);
     }
   }
 
@@ -184,8 +184,8 @@
     left: 10px;
     padding: 4px 10px;
     border-radius: 999px;
-    background: rgba(15, 36, 25, 0.9);
-    color: #f4d39d;
+    background: rgba(32, 14, 7, 0.9);
+    color: $amber-soft;
     font: 500 0.65rem/1 $mono;
     letter-spacing: 0.06em;
     text-transform: uppercase;

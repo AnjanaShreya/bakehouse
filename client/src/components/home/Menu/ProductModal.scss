@@ -17,7 +17,7 @@
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 36, 25, 0.58);
+  background: rgba(32, 14, 7, 0.58);
   backdrop-filter: blur(6px);
   animation: modalFade 0.25s ease both;
 }
@@ -81,21 +81,26 @@
 
 .modal-media {
   position: relative;
-  min-height: 280px;
-  background: $tint;
+  width: 100%;
+  height: 460px;
+  max-height: 82vh;
+  background: $tint-high;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
 
   img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
     display: block;
   }
 
   @media (max-width: $mobile) {
     flex-shrink: 0;
-    min-height: 220px;
-    max-height: 260px;
+    height: 280px;
+    max-height: 42vh;
   }
 }
 
@@ -106,10 +111,87 @@
   padding: 6px 12px;
   border-radius: 999px;
   background: $primary-deep;
-  color: #f4d39d;
+  color: $amber-soft;
   font: 500 0.72rem/1 $mono;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+.modal-slide-img {
+  animation: slideFade 0.28s ease both;
+}
+
+@keyframes slideFade {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+
+.modal-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(32, 14, 7, 0.65);
+  color: #fff;
+  font-size: 1.5rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+
+  &:hover {
+    background: $primary-deep;
+    transform: translateY(-50%) scale(1.08);
+  }
+
+  &--prev { left: 12px; }
+  &--next { right: 12px; }
+}
+
+.modal-counter {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(32, 14, 7, 0.7);
+  color: #fff;
+  font: 500 0.72rem/1 $mono;
+}
+
+.modal-dots {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(32, 14, 7, 0.48);
+  backdrop-filter: blur(4px);
+}
+
+.modal-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.48);
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease;
+
+  &.is-active {
+    background: #fff;
+    transform: scale(1.25);
+  }
 }
 
 .modal-content {

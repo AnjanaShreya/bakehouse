@@ -13,7 +13,7 @@ export default function Menu() {
     const custom = content.menu?.categories;
     if (Array.isArray(custom) && custom.length) return custom;
     const unique = Array.from(new Set(items.map((p) => p.category)));
-    return ['All bakes', ...(unique.length ? unique : ['Brownies', 'Blondies', 'Cookies', 'Chocolates'])];
+    return unique.length ? ['All', ...unique] : ['All'];
   }, [content.menu?.categories, items]);
 
   const [category, setCategory] = useState(categories[0]);

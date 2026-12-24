@@ -7,7 +7,7 @@ import './Hero.scss';
 export default function Hero() {
   const { content, products } = useSite();
   const [selected, setSelected] = useState(null);
-  const h = content.hero;
+  const h = content.hero || {};
 
   const specials = useMemo(() => {
     const marked = products.filter((p) => p.isSpecial);
@@ -17,7 +17,7 @@ export default function Hero() {
   return (
     <section className="hero container" id="top">
       <div className="hero__content">
-        <span className="eyebrow hero__anim hero__anim--1">{h.eyebrow}</span>
+        {h.eyebrow && <span className="eyebrow hero__anim hero__anim--1">{h.eyebrow}</span>}
         <h1 className="hero__anim hero__anim--2">
           {h.titleStart} <em>{h.titleItalic}</em> {h.titleEnd}
         </h1>
@@ -26,6 +26,10 @@ export default function Hero() {
           <a href="#menu" className="btn-pill btn-pill--primary">
             Browse Menu ↓
           </a>
+          <span className="hero__preorder-pill">
+            <span className="hero__preorder-dot" aria-hidden="true" />
+            Pre-Order · 1 Day Prior
+          </span>
         </div>
       </div>
 

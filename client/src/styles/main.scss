@@ -107,11 +107,11 @@ button {
   }
 
   &.is-eggless {
-    color: #1e824c;
+    color: $sage-dark;
   }
 
   &.is-egg {
-    color: #c0392b;
+    color: $error;
   }
 }
 
@@ -121,7 +121,7 @@ button {
   padding: 3px 9px;
   border-radius: 999px;
   background: $amber-soft;
-  border: 1px solid rgba(142, 78, 0, 0.28);
+  border: 1px solid rgba(135, 82, 31, 0.28);
   color: $amber;
   font: 500 0.68rem/1.1 $mono;
   letter-spacing: 0.03em;
@@ -151,13 +151,6 @@ button {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: $amber;
-
-  &::before {
-    content: '';
-    width: 18px;
-    height: 1px;
-    background: currentColor;
-  }
 
   &.is-light {
     color: rgba(255, 255, 255, 0.78);
@@ -226,15 +219,15 @@ button {
   }
 
   &--primary {
-    background: $primary;
+    background: $primary-deep;
     color: #fff;
-    box-shadow: 0 6px 20px rgba(24, 56, 40, 0.18);
+    box-shadow: 0 6px 18px rgba(32, 14, 7, 0.16);
 
     &:hover {
-      background: $primary-soft;
+      background: $primary;
       color: #fff;
       transform: translateY(-2px);
-      box-shadow: 0 10px 26px rgba(24, 56, 40, 0.24);
+      box-shadow: 0 10px 24px rgba(32, 14, 7, 0.22);
     }
   }
 
@@ -246,7 +239,7 @@ button {
     &:hover {
       border-color: $primary;
       color: $primary;
-      background: rgba(24, 56, 40, 0.04);
+      background: rgba(56, 34, 26, 0.04);
       transform: translateY(-2px);
     }
   }
@@ -302,50 +295,7 @@ button {
   }
 }
 
-/* Toast Notification */
-.bake-toast {
-  position: fixed;
-  bottom: 24px;
-  left: 50%;
-  transform: translate(-50%, 120%);
-  opacity: 0;
-  z-index: 220;
-  background: $primary-deep;
-  color: #fff;
-  padding: 12px 20px;
-  border-radius: 999px;
-  box-shadow: $shadow-lg;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.9rem;
-  pointer-events: none;
-  transition: transform 0.4s $ease-spring, opacity 0.3s ease;
-
-  &.is-open {
-    transform: translate(-50%, 0);
-    opacity: 1;
-    pointer-events: auto;
-  }
-
-  &__dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #8be0a4;
-  }
-
-  &__action {
-    background: none;
-    border: none;
-    color: #f4d39d;
-    font-weight: 600;
-    cursor: pointer;
-    padding: 0 0 0 6px;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-}
+/* Toast Notification removed — dead CSS cleaned up */
 
 /* Keyframes */
 @keyframes fadeUp {
@@ -396,17 +346,18 @@ button {
 
 /* Footer */
 .footer {
-  margin-top: 88px;
-  background: $primary-deep;
-  color: rgba(255, 255, 255, 0.8);
-  padding-block: 52px 32px;
+  margin-top: 72px;
+  background: #2f1b13;
+  color: rgba(255, 249, 239, 0.86);
+  border-top: 1px solid rgba(255, 220, 194, 0.16);
+  padding-block: 48px 28px;
 
   &__grid {
     display: grid;
     grid-template-columns: 1.5fr 1fr 1fr;
     gap: 32px;
-    padding-bottom: 36px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    padding-bottom: 32px;
+    border-bottom: 1px solid rgba(255, 220, 194, 0.14);
 
     @media (max-width: $mobile) {
       grid-template-columns: 1fr;
@@ -416,13 +367,25 @@ button {
 
   &__brand {
     font: 600 1.4rem/1.2 $display;
-    color: #fff;
-    margin-bottom: 10px;
-    display: inline-block;
+    color: #fff9ef;
+    margin-bottom: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  &__logo {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #fefcef;
+    border: 1.5px solid rgba(255, 220, 194, 0.5);
+    flex-shrink: 0;
   }
 
   &__desc {
-    color: rgba(255, 255, 255, 0.66);
+    color: rgba(255, 249, 239, 0.72);
     max-width: 360px;
     font-size: 0.92rem;
   }
@@ -433,21 +396,22 @@ button {
     gap: 10px;
 
     h4 {
-      font: 500 0.75rem/1 $mono;
+      font: 600 0.74rem/1 $mono;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: rgba(255, 255, 255, 0.5);
+      color: $amber-soft;
       margin-bottom: 4px;
     }
 
     a {
-      color: rgba(255, 255, 255, 0.86);
+      color: rgba(255, 249, 239, 0.88);
       font-size: 0.94rem;
+      font-weight: 500;
       width: fit-content;
       transition: color 0.2s ease, transform 0.2s ease;
 
       &:hover {
-        color: #f4d39d;
+        color: $amber-soft;
         transform: translateX(3px);
       }
     }
@@ -458,9 +422,9 @@ button {
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 12px;
-    padding-top: 24px;
+    padding-top: 20px;
     font-size: 0.84rem;
-    color: rgba(255, 255, 255, 0.55);
+    color: rgba(255, 249, 239, 0.6);
   }
 }
 

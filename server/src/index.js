@@ -1,35 +1,50 @@
 import crypto from 'node:crypto';
-import fs from 'node:fs';
 import express from 'express';
 import cors from 'cors';
 import { pool } from './db.js';
 
-const PRODUCTS_FILE = new URL('../data/products.json', import.meta.url);
-const CONTENT_FILE = new URL('../data/content.json', import.meta.url);
+const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 
-const ADMIN_USER = process.env.ADMIN_USER || 'admin';
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'bakehouse2026';
-const SESSION_SECRET =
-  process.env.SESSION_SECRET ||
-  crypto.createHash('sha256').update(`${ADMIN_USER}:${ADMIN_PASSWORD}:bakehouse-secret`).digest('hex');
+function verifyPassword(password, storedHash) {
+  if (!password || !storedHash || !storedHash.includes(':')) return false;
+  const [salt, keyHex] = storedHash.split(':');
+  const derived = crypto.scryptSync(String(password), salt, 64);
+  const stored = Buffer.from(keyHex, 'hex');
+  if (derived.length !== stored.length) return false;
+  return crypto.timingSafeEqual(derived, stored);
+}
 
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 
-function readJson(fileUrl, fallback) {
-  try {
-    return JSON.parse(fs.readFileSync(fileUrl, 'utf8'));
-  } catch {
-    return fallback;
-  }
+// Lightweight in-memory cache (60s TTL, invalidated immediately on admin writes)
+const CACHE_TTL_MS = 60_000;
+const cache = {
+  content: { data: null, exp: 0 },
+  products: { data: null, exp: 0 },
+};
+
+function getCached(key) {
+  const entry = cache[key];
+  if (entry.data !== null && entry.exp > Date.now()) return entry.data;
+  return null;
 }
 
-function writeJson(fileUrl, data) {
-  fs.writeFileSync(fileUrl, JSON.stringify(data, null, 2), 'utf8');
+function setCached(key, data) {
+  cache[key] = { data, exp: Date.now() + CACHE_TTL_MS };
+}
+
+function clearCache(key) {
+  cache[key] = { data: null, exp: 0 };
 }
 
 function mapProductRow(row) {
+  const imgs = Array.isArray(row.images) && row.images.length
+    ? row.images.filter(Boolean)
+    : row.image
+      ? [row.image]
+      : [];
   return {
     id: row.id,
     slug: row.slug,
@@ -41,7 +56,8 @@ function mapProductRow(row) {
     tags: Array.isArray(row.tags) ? row.tags : [],
     ingredients: Array.isArray(row.ingredients) ? row.ingredients : [],
     shelfLife: row.shelf_life || '',
-    image: row.image || '',
+    image: imgs[0] || row.image || '',
+    images: imgs,
     badge: row.badge || '',
     isSpecial: Boolean(row.is_special),
     isEggless: row.is_eggless !== false,
@@ -82,16 +98,9 @@ function requireAuth(req, res, next) {
   next();
 }
 
-function safeEqual(a, b) {
-  const ba = Buffer.from(String(a || ''));
-  const bb = Buffer.from(String(b || ''));
-  if (ba.length !== bb.length) return false;
-  return crypto.timingSafeEqual(ba, bb);
-}
-
 /* ---------- Health ---------- */
 app.get('/api/health', async (_req, res) => {
-  if (!pool) return res.json({ ok: true, db: 'json' });
+  if (!pool) return res.status(503).json({ ok: false, db: 'missing' });
   try {
     const { rows } = await pool.query('SELECT current_database() AS database, current_user AS role');
     res.json({ ok: true, db: 'postgres', ...rows[0] });
@@ -101,21 +110,35 @@ app.get('/api/health', async (_req, res) => {
   }
 });
 
-/* ---------- Auth ---------- */
-app.post('/api/auth/login', (req, res) => {
+/* ---------- Auth (Hashed in Neon Postgres) ---------- */
+app.post('/api/auth/login', async (req, res) => {
   const { username, password } = req.body || {};
-  if (!safeEqual(username, ADMIN_USER) || !safeEqual(password, ADMIN_PASSWORD)) {
-    return res.status(401).json({ error: 'Invalid username or password' });
+  if (!username || !password) {
+    return res.status(400).json({ error: 'Username and password are required' });
   }
-  const token = signToken(ADMIN_USER);
-  res.json({ token, user: ADMIN_USER });
+  if (!pool) {
+    return res.status(503).json({ error: 'Database is required for login' });
+  }
+  try {
+    const { rows } = await pool.query(
+      'SELECT username, password_hash FROM admin_users WHERE username = $1',
+      [String(username).trim()]
+    );
+    if (!rows.length || !verifyPassword(password, rows[0].password_hash)) {
+      return res.status(401).json({ error: 'Invalid username or password' });
+    }
+    res.json({ token: signToken(rows[0].username), user: rows[0].username });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: 'Could not verify credentials' });
+  }
 });
 
 app.get('/api/auth/me', requireAuth, (req, res) => {
   res.json({ user: req.admin.user });
 });
 
-/* ---------- Image Upload (Stored in Neon Postgres) ---------- */
+/* ---------- Image Upload (Neon Postgres BYTEA) ---------- */
 const ALLOWED_MIME = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif']);
 
 app.post('/api/upload', requireAuth, async (req, res) => {
@@ -140,10 +163,7 @@ app.post('/api/upload', requireAuth, async (req, res) => {
   }
   try {
     const id = crypto.randomUUID();
-    await pool.query(
-      'INSERT INTO images (id, mime_type, data) VALUES ($1, $2, $3)',
-      [id, mime, buffer]
-    );
+    await pool.query('INSERT INTO images (id, mime_type, data) VALUES ($1, $2, $3)', [id, mime, buffer]);
     res.status(201).json({ url: `/api/images/${id}`, id });
   } catch (e) {
     console.error(e);
@@ -154,10 +174,7 @@ app.post('/api/upload', requireAuth, async (req, res) => {
 app.get('/api/images/:id', async (req, res) => {
   if (!pool) return res.status(503).end();
   try {
-    const { rows } = await pool.query(
-      'SELECT mime_type, data FROM images WHERE id = $1',
-      [req.params.id]
-    );
+    const { rows } = await pool.query('SELECT mime_type, data FROM images WHERE id = $1', [req.params.id]);
     if (!rows.length) return res.status(404).json({ error: 'Image not found' });
     res.setHeader('Content-Type', rows[0].mime_type);
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
@@ -168,13 +185,20 @@ app.get('/api/images/:id', async (req, res) => {
   }
 });
 
-/* ---------- Site Content ---------- */
+/* ---------- Site Content (Neon Postgres + Cache) ---------- */
 app.get('/api/content', async (_req, res) => {
+  const cached = getCached('content');
+  if (cached) {
+    res.setHeader('Cache-Control', 'public, max-age=15, stale-while-revalidate=60');
+    return res.json(cached);
+  }
+  if (!pool) return res.json({});
   try {
-    if (!pool) return res.json(readJson(CONTENT_FILE, {}));
     const { rows } = await pool.query('SELECT data FROM site_content WHERE id = 1');
-    if (!rows.length) return res.json(readJson(CONTENT_FILE, {}));
-    res.json(rows[0].data);
+    const data = rows.length ? rows[0].data : {};
+    setCached('content', data);
+    res.setHeader('Cache-Control', 'public, max-age=15, stale-while-revalidate=60');
+    res.json(data);
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'Could not load site content' });
@@ -185,11 +209,8 @@ app.put('/api/content', requireAuth, async (req, res) => {
   if (!req.body || typeof req.body !== 'object') {
     return res.status(400).json({ error: 'Invalid content payload' });
   }
+  if (!pool) return res.status(503).json({ error: 'Database is required to save site content' });
   try {
-    if (!pool) {
-      writeJson(CONTENT_FILE, req.body);
-      return res.json(req.body);
-    }
     const { rows } = await pool.query(
       `INSERT INTO site_content (id, data, updated_at)
        VALUES (1, $1::jsonb, now())
@@ -197,6 +218,7 @@ app.put('/api/content', requireAuth, async (req, res) => {
        RETURNING data`,
       [JSON.stringify(req.body)]
     );
+    setCached('content', rows[0].data);
     res.json(rows[0].data);
   } catch (e) {
     console.error(e);
@@ -204,17 +226,23 @@ app.put('/api/content', requireAuth, async (req, res) => {
   }
 });
 
-/* ---------- Products ---------- */
+/* ---------- Products (Neon Postgres + Cache) ---------- */
+const PRODUCT_COLS =
+  'id, slug, category, name, price, unit, description, tags, ingredients, shelf_life, image, images, badge, is_special, is_eggless, is_customizable';
+
 app.get('/api/products', async (_req, res) => {
+  const cached = getCached('products');
+  if (cached) {
+    res.setHeader('Cache-Control', 'public, max-age=15, stale-while-revalidate=60');
+    return res.json(cached);
+  }
+  if (!pool) return res.json([]);
   try {
-    if (!pool) return res.json(readJson(PRODUCTS_FILE, []));
-    const { rows } = await pool.query(
-      `SELECT id, slug, category, name, price, unit, description, tags,
-              ingredients, shelf_life, image, badge, is_special, is_eggless, is_customizable
-       FROM products
-       ORDER BY id`
-    );
-    res.json(rows.map(mapProductRow));
+    const { rows } = await pool.query(`SELECT ${PRODUCT_COLS} FROM products ORDER BY id`);
+    const data = rows.map(mapProductRow);
+    setCached('products', data);
+    res.setHeader('Cache-Control', 'public, max-age=15, stale-while-revalidate=60');
+    res.json(data);
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'Could not load products' });
@@ -224,55 +252,38 @@ app.get('/api/products', async (_req, res) => {
 app.post('/api/products', requireAuth, async (req, res) => {
   const p = req.body || {};
   if (!p.name || !p.category) return res.status(400).json({ error: 'Name and category are required' });
+  if (!pool) return res.status(503).json({ error: 'Database is required' });
   const slug = (p.slug || p.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  const product = {
-    slug,
-    category: p.category,
-    name: p.name,
-    price: Number(p.price) || 0,
-    unit: p.unit || '',
-    description: p.description || '',
-    tags: Array.isArray(p.tags) ? p.tags : [],
-    ingredients: Array.isArray(p.ingredients) ? p.ingredients : [],
-    shelfLife: p.shelfLife || '',
-    image: p.image || '',
-    badge: p.badge || '',
-    isSpecial: Boolean(p.isSpecial),
-    isEggless: p.isEggless !== false,
-    isCustomizable: Boolean(p.isCustomizable),
-  };
-
+  const images = Array.isArray(p.images) && p.images.length
+    ? p.images.filter(Boolean)
+    : p.image
+      ? [p.image]
+      : [];
+  const coverImage = images[0] || '';
   try {
-    if (!pool) {
-      const list = readJson(PRODUCTS_FILE, []);
-      if (list.some((item) => item.slug === slug)) {
-        return res.status(409).json({ error: 'An item with this slug already exists' });
-      }
-      list.push(product);
-      writeJson(PRODUCTS_FILE, list);
-      return res.status(201).json(product);
-    }
     const { rows } = await pool.query(
-      `INSERT INTO products (slug, category, name, price, unit, description, tags, ingredients, shelf_life, image, badge, is_special, is_eggless, is_customizable)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
-       RETURNING id, slug, category, name, price, unit, description, tags, ingredients, shelf_life, image, badge, is_special, is_eggless, is_customizable`,
+      `INSERT INTO products (slug, category, name, price, unit, description, tags, ingredients, shelf_life, image, images, badge, is_special, is_eggless, is_customizable)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+       RETURNING ${PRODUCT_COLS}`,
       [
-        product.slug,
-        product.category,
-        product.name,
-        product.price,
-        product.unit,
-        product.description,
-        product.tags,
-        product.ingredients,
-        product.shelfLife,
-        product.image,
-        product.badge,
-        product.isSpecial,
-        product.isEggless,
-        product.isCustomizable,
+        slug,
+        p.category,
+        p.name,
+        Number(p.price) || 0,
+        p.unit || '',
+        p.description || '',
+        Array.isArray(p.tags) ? p.tags : [],
+        Array.isArray(p.ingredients) ? p.ingredients : [],
+        p.shelfLife || '',
+        coverImage,
+        images,
+        p.badge || '',
+        Boolean(p.isSpecial),
+        p.isEggless !== false,
+        Boolean(p.isCustomizable),
       ]
     );
+    clearCache('products');
     res.status(201).json(mapProductRow(rows[0]));
   } catch (e) {
     if (e.code === '23505') return res.status(409).json({ error: 'An item with this slug already exists' });
@@ -282,24 +293,22 @@ app.post('/api/products', requireAuth, async (req, res) => {
 });
 
 app.put('/api/products/:slug', requireAuth, async (req, res) => {
-  const targetSlug = req.params.slug;
   const p = req.body || {};
+  if (!pool) return res.status(503).json({ error: 'Database is required' });
+  const images = Array.isArray(p.images) && p.images.length
+    ? p.images.filter(Boolean)
+    : p.image
+      ? [p.image]
+      : [];
+  const coverImage = images[0] || '';
   try {
-    if (!pool) {
-      const list = readJson(PRODUCTS_FILE, []);
-      const idx = list.findIndex((item) => item.slug === targetSlug);
-      if (idx === -1) return res.status(404).json({ error: 'Product not found' });
-      list[idx] = { ...list[idx], ...p, slug: targetSlug, price: Number(p.price ?? list[idx].price) || 0 };
-      writeJson(PRODUCTS_FILE, list);
-      return res.json(list[idx]);
-    }
     const { rows } = await pool.query(
       `UPDATE products
        SET category=$1, name=$2, price=$3, unit=$4, description=$5, tags=$6,
-           ingredients=$7, shelf_life=$8, image=$9, badge=$10,
-           is_special=$11, is_eggless=$12, is_customizable=$13, updated_at=now()
-       WHERE slug=$14
-       RETURNING id, slug, category, name, price, unit, description, tags, ingredients, shelf_life, image, badge, is_special, is_eggless, is_customizable`,
+           ingredients=$7, shelf_life=$8, image=$9, images=$10, badge=$11,
+           is_special=$12, is_eggless=$13, is_customizable=$14, updated_at=now()
+       WHERE slug=$15
+       RETURNING ${PRODUCT_COLS}`,
       [
         p.category,
         p.name,
@@ -309,15 +318,17 @@ app.put('/api/products/:slug', requireAuth, async (req, res) => {
         Array.isArray(p.tags) ? p.tags : [],
         Array.isArray(p.ingredients) ? p.ingredients : [],
         p.shelfLife || '',
-        p.image || '',
+        coverImage,
+        images,
         p.badge || '',
         Boolean(p.isSpecial),
         p.isEggless !== false,
         Boolean(p.isCustomizable),
-        targetSlug,
+        req.params.slug,
       ]
     );
     if (!rows.length) return res.status(404).json({ error: 'Product not found' });
+    clearCache('products');
     res.json(mapProductRow(rows[0]));
   } catch (e) {
     console.error(e);
@@ -326,18 +337,12 @@ app.put('/api/products/:slug', requireAuth, async (req, res) => {
 });
 
 app.delete('/api/products/:slug', requireAuth, async (req, res) => {
-  const targetSlug = req.params.slug;
+  if (!pool) return res.status(503).json({ error: 'Database is required' });
   try {
-    if (!pool) {
-      const list = readJson(PRODUCTS_FILE, []);
-      const next = list.filter((item) => item.slug !== targetSlug);
-      if (next.length === list.length) return res.status(404).json({ error: 'Product not found' });
-      writeJson(PRODUCTS_FILE, next);
-      return res.json({ deleted: targetSlug });
-    }
-    const { rowCount } = await pool.query('DELETE FROM products WHERE slug=$1', [targetSlug]);
+    const { rowCount } = await pool.query('DELETE FROM products WHERE slug=$1', [req.params.slug]);
     if (!rowCount) return res.status(404).json({ error: 'Product not found' });
-    res.json({ deleted: targetSlug });
+    clearCache('products');
+    res.json({ deleted: req.params.slug });
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'Could not delete product' });
@@ -346,5 +351,5 @@ app.delete('/api/products/:slug', requireAuth, async (req, res) => {
 
 const port = process.env.PORT || 4000;
 app.listen(port, () => {
-  console.log(`API ready on :${port} (${pool ? 'Neon Postgres' : 'JSON fallback'})`);
+  console.log(`API ready on :${port} (${pool ? 'Neon Postgres + Cache' : 'No DB'})`);
 });

@@ -10,7 +10,10 @@ export default function Footer() {
       <div className="container">
         <div className="footer__grid">
           <div>
-            <Link className="footer__brand" to="/">{content.brandName}</Link>
+            <Link className="footer__brand" to="/">
+              <img className="footer__logo" src="/logo.png" alt="Create & Crave logo" />
+              <span>{content.brandName}</span>
+            </Link>
             <p className="footer__desc">{content.footer.description}</p>
           </div>
           <div className="footer__col">
