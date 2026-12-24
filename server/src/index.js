@@ -15,7 +15,10 @@ function verifyPassword(password, storedHash) {
 }
 
 const app = express();
-app.use(cors());
+const allowedOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(',').map((s) => s.trim()).filter(Boolean)
+  : null;
+app.use(cors(allowedOrigins ? { origin: allowedOrigins } : undefined));
 app.use(express.json({ limit: '10mb' }));
 
 // Lightweight in-memory cache (60s TTL, invalidated immediately on admin writes)
@@ -350,6 +353,10 @@ app.delete('/api/products/:slug', requireAuth, async (req, res) => {
 });
 
 const port = process.env.PORT || 4000;
-app.listen(port, () => {
-  console.log(`API ready on :${port} (${pool ? 'Neon Postgres + Cache' : 'No DB'})`);
-});
+if (!process.env.VERCEL) {
+  app.listen(port, () => {
+    console.log(`API ready on :${port} (${pool ? 'Neon Postgres + Cache' : 'No DB'})`);
+  });
+}
+
+export default app;

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { checkAuth, createProduct, deleteProduct, saveContent, setToken, updateProduct, uploadImage } from '../api/client';
+import { checkAuth, createProduct, deleteProduct, resolveMediaUrl, saveContent, setToken, updateProduct, uploadImage } from '../api/client';
 import { Link, useRouter } from '../context/RouterContext';
 import { useSite } from '../context/SiteContext';
 import { EggDot } from '../components/common/EggDot';
@@ -553,7 +553,7 @@ export default function AdminPage() {
                         }}
                       >
                         <img
-                          src={url}
+                          src={resolveMediaUrl(url)}
                           alt={`Upload ${idx + 1}`}
                           style={{ width: '100%', height: 86, objectFit: 'cover', display: 'block' }}
                         />

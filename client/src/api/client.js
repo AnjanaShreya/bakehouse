@@ -1,4 +1,7 @@
 const TOKEN_KEY = 'bakehouse_admin_token';
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+
+const apiUrl = (path) => `${API_BASE}${path}`;
 
 export function getToken() {
   try {
@@ -31,7 +34,7 @@ async function handleJson(res) {
 }
 
 export async function loginAdmin(username, password) {
-  const res = await fetch('/api/auth/login', {
+  const res = await fetch(apiUrl('/api/auth/login'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username, password }),
@@ -42,7 +45,7 @@ export async function loginAdmin(username, password) {
 export async function checkAuth() {
   const token = getToken();
   if (!token) return null;
-  const res = await fetch('/api/auth/me', { headers: authHeaders() });
+  const res = await fetch(apiUrl('/api/auth/me'), { headers: authHeaders() });
   if (!res.ok) {
     setToken('');
     return null;
@@ -51,12 +54,12 @@ export async function checkAuth() {
 }
 
 export async function getContent() {
-  const res = await fetch('/api/content');
+  const res = await fetch(apiUrl('/api/content'));
   return handleJson(res);
 }
 
 export async function saveContent(content) {
-  const res = await fetch('/api/content', {
+  const res = await fetch(apiUrl('/api/content'), {
     method: 'PUT',
     headers: authHeaders(),
     body: JSON.stringify(content),
@@ -65,12 +68,12 @@ export async function saveContent(content) {
 }
 
 export async function getProducts() {
-  const res = await fetch('/api/products');
+  const res = await fetch(apiUrl('/api/products'));
   return handleJson(res);
 }
 
 export async function createProduct(product) {
-  const res = await fetch('/api/products', {
+  const res = await fetch(apiUrl('/api/products'), {
     method: 'POST',
     headers: authHeaders(),
     body: JSON.stringify(product),
@@ -79,7 +82,7 @@ export async function createProduct(product) {
 }
 
 export async function updateProduct(slug, product) {
-  const res = await fetch(`/api/products/${encodeURIComponent(slug)}`, {
+  const res = await fetch(apiUrl(`/api/products/${encodeURIComponent(slug)}`), {
     method: 'PUT',
     headers: authHeaders(),
     body: JSON.stringify(product),
@@ -88,7 +91,7 @@ export async function updateProduct(slug, product) {
 }
 
 export async function deleteProduct(slug) {
-  const res = await fetch(`/api/products/${encodeURIComponent(slug)}`, {
+  const res = await fetch(apiUrl(`/api/products/${encodeURIComponent(slug)}`), {
     method: 'DELETE',
     headers: authHeaders(),
   });
@@ -101,7 +104,7 @@ export function uploadImage(file) {
     reader.onerror = () => reject(new Error('Could not read file'));
     reader.onload = async () => {
       try {
-        const res = await fetch('/api/upload', {
+        const res = await fetch(apiUrl('/api/upload'), {
           method: 'POST',
           headers: authHeaders(),
           body: JSON.stringify({ filename: file.name, dataUrl: reader.result }),
@@ -114,4 +117,11 @@ export function uploadImage(file) {
     };
     reader.readAsDataURL(file);
   });
+}
+
+export function resolveMediaUrl(url) {
+  if (!url) return '';
+  if (/^(https?:|data:|blob:)/i.test(url)) return url;
+  if (url.startsWith('/api/')) return `${API_BASE}${url}`;
+  return url;
 }
